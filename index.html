@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101522">
+<title>CATS Modifier</title>
+<style>
+body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif;padding:20px}
+main{max-width:500px;margin:auto}
+.card{background:#182238;padding:20px;border-radius:18px;margin:18px 0}
+h1{color:#70e1c1}
+h2{font-size:15px}
+.value{font-size:32px;font-weight:bold}
+input{width:100%;margin:12px 0}
+input[type=number]{box-sizing:border-box;padding:12px;background:#0b1020;color:white;border:1px solid #334;border-radius:10px}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:#70e1c1;color:#10221d;font-weight:bold;margin-top:10px}
+.small{color:#9aa8bf;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<h1>CATS MODIFIER</h1>
+<p class="small">iPhone tool prototype</p>
+
+<div class="card">
+<h2>DAMAGE (DMG)</h2>
+<div class="value" id="d">1000</div>
+<input id="dr" type="range" min="100" max="10000" step="100" value="1000">
+<input id="di" type="number" value="1000">
+<button onclick="save()">SAVE DMG / HP</button>
+</div>
+
+<div class="card">
+<h2>HEALTH (HP)</h2>
+<div class="value" id="h">5000</div>
+<input id="hr" type="range" min="500" max="50000" step="500" value="5000">
+<input id="hi" type="number" value="5000">
+</div>
+
+<div class="card">
+<h2>STATUS</h2>
+<p id="status">Panel ready</p>
+<button onclick="test()">TEST</button>
+<button onclick="reset()">RESET</button>
+</div>
+
+<p class="small">Local prototype. Does not modify CATS game data.</p>
+</main>
+
+<script>
+const dr=document.getElementById('dr');
+const di=document.getElementById('di');
+const hr=document.getElementById('hr');
+const hi=document.getElementById('hi');
+
+function update(){
+document.getElementById('d').textContent=di.value;
+document.getElementById('h').textContent=hi.value;
+}
+
+dr.oninput=()=>{di.value=dr.value;update()};
+di.oninput=()=>{dr.value=di.value;update()};
+hr.oninput=()=>{hi.value=hr.value;update()};
+hi.oninput=()=>{hr.value=hi.value;update()};
+
+function save(){
+localStorage.setItem('dmg',di.value);
+localStorage.setItem('hp',hi.value);
+document.getElementById('status').textContent='Settings saved';
+}
+
+function test(){
+document.getElementById('status').textContent='Panel operational. Game not connected.';
+}
+
+function reset(){
+di.value=1000;
+hi.value=5000;
+dr.value=1000;
+hr.value=5000;
+localStorage.clear();
+update();
+document.getElementById('status').textContent='Reset complete';
+}
+
+di.value=localStorage.getItem('dmg')||1000;
+hi.value=localStorage.getItem('hp')||5000;
+dr.value=di.value;
+hr.value=hi.value;
+update();
+</script>
+</body>
+</html>
