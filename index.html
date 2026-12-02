@@ -4,92 +4,184 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101522">
-<title>CATS Modifier</title>
+<title>CATS Modifier 2.0</title>
 <style>
-body{margin:0;background:#0b1020;color:white;font-family:Arial,sans-serif;padding:20px}
-main{max-width:500px;margin:auto}
-.card{background:#182238;padding:20px;border-radius:18px;margin:18px 0}
-h1{color:#70e1c1}
-h2{font-size:15px}
-.value{font-size:32px;font-weight:bold}
-input{width:100%;margin:12px 0}
-input[type=number]{box-sizing:border-box;padding:12px;background:#0b1020;color:white;border:1px solid #334;border-radius:10px}
-button{width:100%;padding:14px;border:0;border-radius:12px;background:#70e1c1;color:#10221d;font-weight:bold;margin-top:10px}
-.small{color:#9aa8bf;font-size:13px}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#101522;color:#fff;font-family:Arial,sans-serif}
+main{max-width:520px;margin:auto}
+h1{text-align:center;color:#ffad32}
+h2{font-size:19px;margin-top:25px}
+.card{background:#1c2638;padding:18px;border-radius:14px;margin:15px 0}
+label{display:block;margin:13px 0 6px;color:#cbd5e1}
+input{width:100%;padding:14px;border:1px solid #46546b;border-radius:9px;background:#101522;color:white;font-size:19px}
+button{width:100%;padding:13px;margin-top:12px;border:0;border-radius:9px;background:#ffad32;color:#171717;font-size:16px;font-weight:bold}
+.secondary{background:#34445d;color:white}
+.danger{background:#a83232;color:white}
+.stat{font-size:25px;font-weight:bold;color:#ffbd55}
+.small{font-size:13px;color:#aab6c8;line-height:1.5}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 5px;text-align:center;border-bottom:1px solid #3a4659}
+th{color:#ffbd55}
+.positive{color:#5ce09a}
+.negative{color:#ff7777}
 </style>
 </head>
 <body>
 <main>
-<h1>CATS MODIFIER</h1>
-<p class="small">iPhone tool prototype</p>
+<h1>⚙ CATS MODIFIER 2.0</h1>
+<p class="small" style="text-align:center">DMG & HP Tracker</p>
 
 <div class="card">
-<h2>DAMAGE (DMG)</h2>
-<div class="value" id="d">1000</div>
-<input id="dr" type="range" min="100" max="10000" step="100" value="1000">
-<input id="di" type="number" value="1000">
-<button onclick="save()">SAVE DMG / HP</button>
+<h2>Nové měření</h2>
+<label for="dmg">DMG – poškození</label>
+<input id="dmg" type="number" min="0" step="1" placeholder="Zadej DMG">
+
+<label for="hp">HP – životy</label>
+<input id="hp" type="number" min="0" step="1" placeholder="Zadej HP">
+
+<button onclick="saveData()">ULOŽIT HODNOTY</button>
+<p id="message" class="small"></p>
 </div>
 
 <div class="card">
-<h2>HEALTH (HP)</h2>
-<div class="value" id="h">5000</div>
-<input id="hr" type="range" min="500" max="50000" step="500" value="5000">
-<input id="hi" type="number" value="5000">
+<h2>Poslední měření</h2>
+<p>DMG: <span class="stat" id="lastDmg">–</span></p>
+<p>HP: <span class="stat" id="lastHp">–</span></p>
+<p class="small" id="lastTime">Zatím žádné měření</p>
 </div>
 
 <div class="card">
-<h2>STATUS</h2>
-<p id="status">Panel ready</p>
-<button onclick="test()">TEST</button>
-<button onclick="reset()">RESET</button>
+<h2>Rozdíl oproti minulému měření</h2>
+<p>DMG: <strong id="diffDmg">–</strong></p>
+<p>HP: <strong id="diffHp">–</strong></p>
 </div>
 
-<p class="small">Local prototype. Does not modify CATS game data.</p>
+<div class="card">
+<h2>Historie měření</h2>
+<div style="overflow-x:auto">
+<table>
+<thead>
+<tr>
+<th>Datum</th>
+<th>DMG</th>
+<th>HP</th>
+</tr>
+</thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+<button class="secondary" onclick="exportCSV()">EXPORTOVAT CSV</button>
+<button class="danger" onclick="clearHistory()">SMAZAT HISTORII</button>
+</div>
+
+<p class="small">
+Upozornění: Hodnoty zadáváš ručně podle hry. Aplikace nemá přístup k interním datům hry a sama nemění její DMG ani HP. Historie se ukládá v tomto prohlížeči.
+</p>
 </main>
 
 <script>
-const dr=document.getElementById('dr');
-const di=document.getElementById('di');
-const hr=document.getElementById('hr');
-const hi=document.getElementById('hi');
+const KEY = "catsModifierHistoryV2";
+let historyData = [];
 
-function update(){
-document.getElementById('d').textContent=di.value;
-document.getElementById('h').textContent=hi.value;
+function loadData(){
+  try {
+    historyData = JSON.parse(localStorage.getItem(KEY) || "[]");
+    if(!Array.isArray(historyData)) historyData = [];
+  } catch(e) {
+    historyData = [];
+  }
+  render();
 }
 
-dr.oninput=()=>{di.value=dr.value;update()};
-di.oninput=()=>{dr.value=di.value;update()};
-hr.oninput=()=>{hi.value=hr.value;update()};
-hi.oninput=()=>{hr.value=hi.value;update()};
+function saveData(){
+  const dmg = Number(document.getElementById("dmg").value);
+  const hp = Number(document.getElementById("hp").value);
+  const message = document.getElementById("message");
 
-function save(){
-localStorage.setItem('dmg',di.value);
-localStorage.setItem('hp',hi.value);
-document.getElementById('status').textContent='Settings saved';
+  if(document.getElementById("dmg").value === "" ||
+     document.getElementById("hp").value === "" ||
+     !Number.isFinite(dmg) || !Number.isFinite(hp) ||
+     dmg < 0 || hp < 0){
+    message.textContent = "Zadej platné hodnoty DMG a HP.";
+    return;
+  }
+
+  historyData.unshift({
+    dmg: dmg,
+    hp: hp,
+    time: new Date().toLocaleString("cs-CZ")
+  });
+
+  historyData = historyData.slice(0,100);
+  localStorage.setItem(KEY, JSON.stringify(historyData));
+
+  document.getElementById("dmg").value = "";
+  document.getElementById("hp").value = "";
+  message.textContent = "Měření bylo uloženo.";
+  render();
 }
 
-function test(){
-document.getElementById('status').textContent='Panel operational. Game not connected.';
+function render(){
+  const latest = historyData[0];
+  const previous = historyData[1];
+
+  document.getElementById("lastDmg").textContent =
+    latest ? latest.dmg : "–";
+  document.getElementById("lastHp").textContent =
+    latest ? latest.hp : "–";
+  document.getElementById("lastTime").textContent =
+    latest ? latest.time : "Zatím žádné měření";
+
+  showDiff("diffDmg", latest && previous ? latest.dmg-previous.dmg : null);
+  showDiff("diffHp", latest && previous ? latest.hp-previous.hp : null);
+
+  document.getElementById("history").innerHTML =
+    historyData.map(item =>
+      `<tr><td>${item.time}</td><td>${item.dmg}</td><td>${item.hp}</td></tr>`
+    ).join("");
 }
 
-function reset(){
-di.value=1000;
-hi.value=5000;
-dr.value=1000;
-hr.value=5000;
-localStorage.clear();
-update();
-document.getElementById('status').textContent='Reset complete';
+function showDiff(id,value){
+  const el = document.getElementById(id);
+  if(value === null){
+    el.textContent = "–";
+    el.className = "";
+    return;
+  }
+  el.textContent = (value > 0 ? "+" : "") + value;
+  el.className = value > 0 ? "positive" : value < 0 ? "negative" : "";
 }
 
-di.value=localStorage.getItem('dmg')||1000;
-hi.value=localStorage.getItem('hp')||5000;
-dr.value=di.value;
-hr.value=hi.value;
-update();
+function exportCSV(){
+  if(!historyData.length){
+    alert("Historie je prázdná.");
+    return;
+  }
+
+  const rows = [["Datum","DMG","HP"]];
+  historyData.forEach(item => rows.push([item.time,item.dmg,item.hp]));
+
+  const csv = "\uFEFF" + rows.map(row =>
+    row.map(value => '"' + String(value).replace(/"/g,'""') + '"').join(";")
+  ).join("\n");
+
+  const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "cats-historie.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function clearHistory(){
+  if(!confirm("Opravdu chceš smazat celou historii?")) return;
+  historyData = [];
+  localStorage.removeItem(KEY);
+  render();
+}
+
+loadData();
 </script>
 </body>
 </html>
